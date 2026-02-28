@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>カリスマは作れる！？性診断（Flame work）</title>
+  <style>
+    :root{--bg:#ffffff;--fg:#111111;--muted:#666;--card:#ffffff;--line:#e7e7ea;}
+    body{
+      font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic","Meiryo",system-ui,-apple-system,sans-serif;
+      margin:24px; line-height:1.6; background:var(--bg); color:var(--fg);
+    }
+    .wrap{max-width:980px; margin:0 auto;}
+    .note{color:var(--muted); font-size:14px; margin-top:6px;}
+    .q{padding:14px 0; border-bottom:1px solid var(--line);}
+    .scale label{margin-right:12px; color:var(--muted);}
+    .card{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px;}
+    button{padding:10px 14px; font-size:16px; border-radius:12px; border:1px solid var(--line); background:#111; color:#fff; cursor:pointer;}
+    button:hover{opacity:.92;}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>カリスマは作れる！？性診断（Flame work）</h1>
+    <p class="note">※ Render無料プランでは、初回アクセスに時間がかかる場合があります（スリープ復帰）。</p>
+    <div class="card" style="margin:16px 0;">
+      <p>各質問に対し、0（まったく当てはまらない）〜4（とても当てはまる）で回答してください。</p>
+    </div>
+
+    <form action="/result" method="post" class="card">
+      {% for qid, axis, text, reverse in questions %}
+        <div class="q">
+          <div><strong>{{ qid }}</strong>（{{ axis }}軸）{% if reverse %}<em class="note"> ※逆転項目</em>{% endif %}</div>
+          <div style="margin-top:6px;">{{ text }}</div>
+          <div class="scale" style="margin-top:10px;">
+            {% for i in range(0,5) %}
+              <label><input type="radio" name="{{ qid }}" value="{{ i }}" required> {{ i }}</label>
+            {% endfor %}
+          </div>
+        </div>
+      {% endfor %}
+      <p style="margin-top:18px;">
+        <button type="submit">診断する</button>
+      </p>
+    </form>
+  </div>
+</body>
+</html>

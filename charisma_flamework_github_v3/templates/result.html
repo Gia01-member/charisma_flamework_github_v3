@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>診断結果</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root{--bg:#ffffff;--fg:#111111;--muted:#666;--card:#ffffff;--line:#e7e7ea;}
+    body{
+      font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic","Meiryo",system-ui,-apple-system,sans-serif;
+      margin:24px; line-height:1.6; background:var(--bg); color:var(--fg);
+    }
+    .wrap{max-width:1100px; margin:0 auto;}
+    .card{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; margin:14px 0;}
+    .muted{color:var(--muted);}
+    .grid{display:flex; gap:20px; align-items:flex-start; flex-wrap:wrap;}
+    .left{flex:1 1 420px;}
+    .right{flex:1 1 420px;}
+    table{border-collapse:collapse; width:100%;}
+    td,th{border-bottom:1px solid var(--line); padding:8px; text-align:left; font-size:14px;}
+    h1,h2,h3{margin:0 0 10px;}
+    a{color:#111;}
+    button{padding:10px 14px; font-size:14px; border-radius:12px; border:1px solid var(--line); background:#111; color:#fff; cursor:pointer;}
+    button:hover{opacity:.92;}
+    #radarWrap{max-width:420px;}
+    #loaderOverlay{
+      position:fixed; inset:0; background:rgba(255,255,255,.92);
+      display:flex; align-items:center; justify-content:center; flex-direction:column;
+      gap:10px; z-index:9999;
+    }
+    .spinner{
+      width:36px; height:36px; border-radius:50%;
+      border:4px solid #e7e7ea; border-top-color:#111;
+      animation:spin 1s linear infinite;
+    }
+    @keyframes spin{to{transform:rotate(360deg);}}
+  </style>
+</head>
+<body>
+  <div id="loaderOverlay">
+    <div class="spinner"></div>
+    <div class="muted">Flameを解析中…（グラフを生成しています）</div>
+  </div>
+
+  <div class="wrap">
+    <h1>診断結果：{{ ctype }}</h1>
+
+    <div class="grid">
+      <div class="left">
+        <div class="card">
+          <h2>コメント</h2>
+          <p>{{ comment }}</p>
+        </div>
+
+        <div class="card" id="radarWrap">
+          <h2>Flame（4軸）</h2>
+          <canvas id="radar" width="380" height="380"></canvas>
+          <p class="muted">A={{ scores["A"] }} / B={{ scores["B"] }} / C={{ scores["C"] }} / D={{ scores["D"] }}</p>
+
+          <form action="/pdf" method="post" style="margin-top:10px;">
+            <input type="hidden" name="ctype" value="{{ ctype }}"/>
+            <input type="hidden" name="comment" value="{{ comment | e }}"/>
+            <input type="hidden" name="A" value="{{ scores["A"] }}"/>
+            <input type="hidden" name="B" value="{{ scores["B"] }}"/>
+            <input type="hidden" name="C" value="{{ scores["C"] }}"/>
+            <input type="hidden" name="D" value="{{ scores["D"] }}"/>
+            <button type="submit">PDFをダウンロード</button>
+          </form>
+          <p class="muted" style="margin-top:8px;">※ PDFはサーバーで即時生成します。</p>
+        </div>
+      </div>
+
+      <div class="right">
+        <div class="card">
+          <h2>おすすめ育成工程表</h2>
+          {% if roadmap %}
+            {% for week, title, actions in roadmap %}
+              <h3>{{ week }}｜{{ title }}</h3>
+              <table>
+                <thead><tr><th>行動</th><th>所要時間</th><th>目的</th></tr></thead>
+                <tbody>
+                  {% for a, t, p in actions %}
+                    <tr><td>{{ a }}</td><td>{{ t }}</td><td>{{ p }}</td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+              <div style="height:10px;"></div>
+            {% endfor %}
+          {% else %}
+            <p class="muted">このタイプの工程表は未定義です（data/content.pyで追加可能）。</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <p><a href="/">← もう一度診断する</a></p>
+  </div>
+
+  <script>
+    const data = {
+      labels: ["存在(A)","余白(B)","身体(C)","認知(D)"],
+      datasets: [{
+        label: "Flame (%)",
+        data: [{{ radar["A"] }}, {{ radar["B"] }}, {{ radar["C"] }}, {{ radar["D"] }}]
+      }]
+    };
+
+    new Chart(document.getElementById("radar"), {
+      type: "radar",
+      data,
+      options: {
+        responsive: false,
+        scales: { r: { suggestedMin: 0, suggestedMax: 100 } }
+      }
+    });
+
+    window.addEventListener("load", () => {
+      const el = document.getElementById("loaderOverlay");
+      if (el) el.style.display = "none";
+    });
+  </script>
+</body>
+</html>
